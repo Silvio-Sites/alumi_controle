@@ -6,6 +6,8 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   CircleDollarSign,
   Clock3,
   CreditCard,
@@ -73,6 +75,12 @@ function localMonth() {
 function nextMonth(month: string) {
   const date = new Date(`${month}-01T12:00:00`);
   date.setMonth(date.getMonth() + 1);
+  return date.toISOString().slice(0, 7);
+}
+
+function previousMonth(month: string) {
+  const date = new Date(`${month}-01T12:00:00`);
+  date.setMonth(date.getMonth() - 1);
   return date.toISOString().slice(0, 7);
 }
 
@@ -341,7 +349,9 @@ export default function Home() {
         <div className="topbar-actions">
           <button className="history-button" type="button" onClick={() => setShowHistory(true)}><FolderArchive size={16} /> Histórico</button>
           <button className="closing-button" type="button" onClick={() => setShowClosing(true)}><CircleDollarSign size={16} /> Fechamento do mês</button>
-          <div className="month-picker compact-picker">
+          <div className="month-navigation" aria-label="Navegação entre meses">
+            <button type="button" className="month-nav-button" onClick={() => setSelectedMonth(previousMonth(selectedMonth))} aria-label="Mês anterior" title="Mês anterior"><ChevronLeft size={15} /></button>
+            <div className="month-picker compact-picker">
             <CalendarDays size={16} strokeWidth={1.8} />
             <input
               aria-label="Escolher mês"
@@ -349,6 +359,8 @@ export default function Home() {
               value={selectedMonth}
               onChange={event => setSelectedMonth(event.target.value)}
             />
+            </div>
+            <button type="button" className="month-nav-button" onClick={() => setSelectedMonth(nextMonth(selectedMonth))} aria-label="Mês seguinte" title="Mês seguinte"><ChevronRight size={15} /></button>
           </div>
           <div className="avatar">S</div>
         </div>
@@ -529,7 +541,7 @@ export default function Home() {
           <section className="closing-modal history-modal" role="dialog" aria-modal="true" aria-labelledby="history-title">
             <div className="closing-modal-header"><div><span className="section-index">BASE DE MESES</span><h2 id="history-title">Histórico da Alumicalhas</h2><p>Os fechamentos ficam guardados aqui para consulta e impressão.</p></div><button className="icon-button" type="button" onClick={() => setShowHistory(false)} aria-label="Fechar histórico"><X size={18} /></button></div>
             <div className="history-list">{closures.length === 0 ? <div className="closing-empty">Nenhum mês foi fechado ainda. O primeiro fechamento aparecerá aqui.</div> : closures.map(closure => <button type="button" className="history-item" key={closure.month} onClick={() => { setSelectedMonth(closure.month); setShowHistory(false); }}><span className="history-month"><FolderArchive size={17} /><strong>{monthTitle(closure.month)}</strong></span><span className="history-meta">{closure.saleCount} {closure.saleCount === 1 ? "venda" : "vendas"} · fechado em {new Date(closure.closedAt).toLocaleDateString("pt-BR")}</span><strong className="history-total">{formatCurrency(closure.totalCents)}</strong></button>)}</div>
-            <div className="closing-modal-footer"><span><span className="footer-dot" /> Base persistente de meses anteriores</span><button className="primary-button" type="button" onClick={() => setShowHistory(false)}>Fechar histórico</button></div>
+            <div className="closing-modal-footer"><span><span className="footer-dot" /> Base persistente de meses anteriores</span><div className="history-footer-actions"><button className="secondary-button" type="button" onClick={() => { setSelectedMonth(localMonth()); setShowHistory(false); }}>Ir para o mês actual</button><button className="primary-button" type="button" onClick={() => setShowHistory(false)}>Fechar histórico</button></div></div>
           </section>
         </div>
       )}
