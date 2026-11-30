@@ -324,7 +324,7 @@ export default function Home() {
           <img className="brand-logo-image" src="/alumicalhas-logo.jpeg" alt="Logo Alumicalhas" />
           <div>
             <p className="brand-name">Alumicalhas</p>
-            <p className="brand-caption">Controlo de vendas</p>
+            <p className="brand-caption">Controle de vendas</p>
           </div>
         </div>
         <div className="topbar-actions">

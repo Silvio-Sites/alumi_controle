@@ -1,7 +1,7 @@
 {
-  "name": "Alumicalhas · Controlo de vendas",
+  "name": "Alumicalhas · Controle de vendas",
   "short_name": "Alumicalhas",
-  "description": "Controlo de vendas mensais da Alumicalhas.",
+  "description": "Controle de vendas mensais da Alumicalhas.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
