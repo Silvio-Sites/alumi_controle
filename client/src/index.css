@@ -374,3 +374,15 @@ body { color: #171717; }
   .closing-method-grid { margin-bottom: 17px !important; }
   .closing-day { min-height: 45px !important; padding: 7px 10px !important; }
 }
+
+/* Logo oficial Alumicalhas */
+.brand-logo-image { width: 43px; height: 43px; flex: 0 0 auto; object-fit: cover; border: 2px solid #f27621; border-radius: 50%; box-shadow: 0 0 0 2px #171717; }
+.closing-brand-line { display: flex; align-items: flex-start; gap: 13px; }
+.closing-logo { width: 50px; height: 50px; flex: 0 0 auto; object-fit: cover; border-radius: 12px; border: 1px solid #f27621; }
+@media (max-width: 420px) {
+  .brand-logo-image { width: 37px; height: 37px; }
+  .closing-logo { width: 42px; height: 42px; }
+}
+@media print {
+  .closing-logo { width: 42px !important; height: 42px !important; }
+}

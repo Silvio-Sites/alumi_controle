@@ -321,7 +321,7 @@ export default function Home() {
       <div className="paper-grain" aria-hidden="true" />
       <header className="topbar page-width">
         <div className="brand-lockup">
-          <div className="brand-mark">A</div>
+          <img className="brand-logo-image" src="/alumicalhas-logo.jpeg" alt="Logo Alumicalhas" />
           <div>
             <p className="brand-name">Alumicalhas</p>
             <p className="brand-caption">Controlo de vendas</p>
@@ -503,7 +503,7 @@ export default function Home() {
       {showClosing && (
         <div className="modal-backdrop" role="presentation" onMouseDown={event => event.target === event.currentTarget && setShowClosing(false)}>
           <section className="closing-modal" role="dialog" aria-modal="true" aria-labelledby="closing-title">
-            <div className="closing-modal-header"><div><span className="section-index">FECHAMENTO DO MÊS</span><h2 id="closing-title">Resumo de {monthLabel}</h2><p>{selectedClosure ? "Este mês está fechado e guardado no histórico." : "Confira tudo antes de arquivar este mês e começar o próximo."}</p></div><button className="icon-button" type="button" onClick={() => setShowClosing(false)} aria-label="Fechar fechamento"><X size={18} /></button></div>
+            <div className="closing-modal-header"><div className="closing-brand-line"><img className="closing-logo" src="/alumicalhas-logo.jpeg" alt="Logo Alumicalhas" /><div><span className="section-index">FECHAMENTO DO MÊS</span><h2 id="closing-title">Resumo de {monthLabel}</h2><p>{selectedClosure ? "Este mês está fechado e guardado no histórico." : "Confira tudo antes de arquivar este mês e começar o próximo."}</p></div></div><button className="icon-button" type="button" onClick={() => setShowClosing(false)} aria-label="Fechar fechamento"><X size={18} /></button></div>
             <div className="closing-total"><span>Total do mês</span><strong>{formatCurrency(stats.total)}</strong><small>{stats.count} {stats.count === 1 ? "venda lançada" : "vendas lançadas"}</small></div>
             <div className="closing-method-grid">{stats.byMethod.map(item => <div className="closing-method" key={item.method}><span><i style={{ backgroundColor: paymentColors[item.method] }} />{paymentLabels[item.method]}</span><strong>{formatCurrency(item.amount)}</strong></div>)}</div>
             <div className="closing-days-heading"><span>Dia</span><span>Formas de pagamento</span><span>Total do dia</span></div>

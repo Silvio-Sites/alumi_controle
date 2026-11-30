@@ -10,9 +10,9 @@
   "lang": "pt-BR",
   "icons": [
     {
-      "src": "/vm-logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/alumicalhas-logo.jpeg",
+      "sizes": "1254x1254",
+      "type": "image/jpeg",
       "purpose": "any maskable"
     }
   ]
