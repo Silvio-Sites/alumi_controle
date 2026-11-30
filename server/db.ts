@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
+import { desc, eq, like } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertSale, InsertUser, Sale, sales, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 // The managed database closes a connection after about 340 seconds without
@@ -133,4 +133,48 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+export async function listSales(month?: string): Promise<Sale[]> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database is not available");
+  }
+
+  const result = month
+    ? await db.select().from(sales).where(like(sales.saleDate, `${month}%`)).orderBy(desc(sales.saleDate), desc(sales.id))
+    : await db.select().from(sales).orderBy(desc(sales.saleDate), desc(sales.id));
+
+  return result;
+}
+
+export async function createSale(input: InsertSale): Promise<Sale> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database is not available");
+  }
+
+  const result = await db.insert(sales).values(input);
+  const inserted = await db.select().from(sales).where(eq(sales.id, result[0].insertId)).limit(1);
+  if (!inserted[0]) throw new Error("Sale was not created");
+  return inserted[0];
+}
+
+export async function updateSale(id: number, input: Partial<InsertSale>): Promise<Sale> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database is not available");
+  }
+
+  await db.update(sales).set(input).where(eq(sales.id, id));
+  const updated = await db.select().from(sales).where(eq(sales.id, id)).limit(1);
+  if (!updated[0]) throw new Error("Sale was not found");
+  return updated[0];
+}
+
+export async function deleteSale(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database is not available");
+  }
+
+  await db.delete(sales).where(eq(sales.id, id));
+}

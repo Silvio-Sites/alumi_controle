@@ -2,6 +2,19 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
+import { createSale, deleteSale, listSales, updateSale } from "./db";
+import { z } from "zod";
+
+const paymentMethod = z.enum(["pix", "debit", "credit", "cash"]);
+const saleStatus = z.enum(["pending", "confirmed"]);
+
+const saleFields = z.object({
+  saleDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"),
+  amountCents: z.number().int().positive("O valor deve ser maior que zero"),
+  customerName: z.string().trim().min(1, "Informe o nome do cliente").max(160),
+  paymentMethod,
+  status: saleStatus,
+});
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -17,12 +30,20 @@ export const appRouter = router({
     }),
   }),
 
-  // TODO: add feature routers here, e.g.
-  // todo: router({
-  //   list: protectedProcedure.query(({ ctx }) =>
-  //     db.getUserTodos(ctx.user.id)
-  //   ),
-  // }),
+  sales: router({
+    list: publicProcedure.input(z.object({ month: z.string().regex(/^\d{4}-\d{2}$/).optional() }).optional()).query(({ input }) =>
+      listSales(input?.month)
+    ),
+    create: publicProcedure.input(saleFields).mutation(({ input }) => createSale(input)),
+    update: publicProcedure.input(saleFields.extend({ id: z.number().int().positive() })).mutation(({ input }) => {
+      const { id, ...data } = input;
+      return updateSale(id, data);
+    }),
+    setStatus: publicProcedure.input(z.object({ id: z.number().int().positive(), status: saleStatus })).mutation(({ input }) =>
+      updateSale(input.id, { status: input.status })
+    ),
+    remove: publicProcedure.input(z.object({ id: z.number().int().positive() })).mutation(({ input }) => deleteSale(input.id)),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

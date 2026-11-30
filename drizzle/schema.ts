@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { date, int, mysqlEnum, mysqlTable, timestamp, text, varchar } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -25,4 +25,16 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+export const sales = mysqlTable("sales", {
+  id: int("id").autoincrement().primaryKey(),
+  saleDate: date("saleDate", { mode: "string" }).notNull(),
+  amountCents: int("amountCents").notNull(),
+  customerName: varchar("customerName", { length: 160 }).notNull(),
+  paymentMethod: mysqlEnum("paymentMethod", ["pix", "debit", "credit", "cash"]).notNull(),
+  status: mysqlEnum("status", ["pending", "confirmed"]).default("pending").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Sale = typeof sales.$inferSelect;
+export type InsertSale = typeof sales.$inferInsert;
