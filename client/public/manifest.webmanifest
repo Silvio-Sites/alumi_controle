@@ -1,0 +1,19 @@
+{
+  "name": "Alumicalhas · Controlo de vendas",
+  "short_name": "Alumicalhas",
+  "description": "Controlo de vendas mensais da Alumicalhas.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f2ed",
+  "theme_color": "#f27621",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/vm-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
