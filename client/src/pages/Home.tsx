@@ -22,7 +22,7 @@ import {
   WalletCards,
   X,
 } from "lucide-react";
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 
@@ -211,6 +211,17 @@ export default function Home() {
   const sales = salesQuery.data ?? [];
   const closures = closuresQuery.data ?? [];
   const selectedClosure = closures.find(closure => closure.month === selectedMonth);
+
+  useEffect(() => {
+    if (!closuresQuery.data || selectedMonth !== localMonth()) return;
+    const closedMonths = new Set(closuresQuery.data.map(closure => closure.month));
+    let firstOpenMonth = localMonth();
+    while (closedMonths.has(firstOpenMonth)) firstOpenMonth = nextMonth(firstOpenMonth);
+    if (firstOpenMonth !== selectedMonth) {
+      setSelectedMonth(firstOpenMonth);
+      setForm({ ...emptyForm(), saleDate: `${firstOpenMonth}-01` });
+    }
+  }, [closuresQuery.data, selectedMonth]);
   const monthLabel = monthTitle(selectedMonth);
 
   const stats = useMemo(() => {
