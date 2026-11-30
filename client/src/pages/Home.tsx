@@ -10,6 +10,7 @@ import {
   Clock3,
   CreditCard,
   FilePenLine,
+  FileText,
   Landmark,
   Plus,
   ReceiptText,
@@ -30,6 +31,7 @@ type SaleForm = {
   saleDate: string;
   amount: string;
   customerName: string;
+  notes: string;
   paymentMethod: PaymentMethod;
   status: SaleStatus;
 };
@@ -111,6 +113,7 @@ function emptyForm(): SaleForm {
     saleDate: localDate(),
     amount: "",
     customerName: "",
+    notes: "",
     paymentMethod: "pix",
     status: "pending",
   };
@@ -147,6 +150,7 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | SaleStatus>("all");
   const [methodFilter, setMethodFilter] = useState<"all" | PaymentMethod>("all");
+  const [showClosing, setShowClosing] = useState(false);
 
   const salesQuery = trpc.sales.list.useQuery({ month: selectedMonth });
   const utils = trpc.useUtils();
@@ -203,6 +207,23 @@ export default function Home() {
     };
   }, [sales]);
 
+  const closingByDay = useMemo(() => {
+    const grouped = new Map<string, { date: string; count: number; total: number; byMethod: Record<PaymentMethod, number> }>();
+    sales.forEach(sale => {
+      const current = grouped.get(sale.saleDate) ?? {
+        date: sale.saleDate,
+        count: 0,
+        total: 0,
+        byMethod: { pix: 0, debit: 0, credit: 0, cash: 0 },
+      };
+      current.count += 1;
+      current.total += sale.amountCents;
+      current.byMethod[sale.paymentMethod] += sale.amountCents;
+      grouped.set(sale.saleDate, current);
+    });
+    return [...grouped.values()].sort((a, b) => a.date.localeCompare(b.date));
+  }, [sales]);
+
   const filteredSales = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
     return sales.filter(sale => {
@@ -232,6 +253,7 @@ export default function Home() {
       saleDate: form.saleDate,
       amountCents,
       customerName: form.customerName.trim(),
+      notes: form.notes.trim() || undefined,
       paymentMethod: form.paymentMethod,
       status: form.status,
     } as const;
@@ -248,6 +270,7 @@ export default function Home() {
       saleDate: sale.saleDate,
       amount: (sale.amountCents / 100).toFixed(2).replace(".", ","),
       customerName: sale.customerName,
+      notes: sale.notes ?? "",
       paymentMethod: sale.paymentMethod,
       status: sale.status,
     });
@@ -275,6 +298,7 @@ export default function Home() {
           </div>
         </div>
         <div className="topbar-actions">
+          <button className="closing-button" type="button" onClick={() => setShowClosing(true)}><CircleDollarSign size={16} /> Fechamento do mês</button>
           <div className="month-picker compact-picker">
             <CalendarDays size={16} strokeWidth={1.8} />
             <input
@@ -292,7 +316,7 @@ export default function Home() {
         <div className="hero-copy">
           <div className="kicker"><span className="kicker-dot" /> Visão geral · {monthLabel}</div>
           <h1>O seu mês,<br /><em>em ordem.</em></h1>
-          <p>Registe cada venda, confirme os pagamentos e saiba exatamente como está o seu caixa.</p>
+          <p>Registe cada venda, confira os lançamentos e saiba exatamente como fechou o seu caixa.</p>
         </div>
         <div className="hero-note">
           <span className="note-line" />
@@ -309,16 +333,16 @@ export default function Home() {
           icon={<CircleDollarSign size={21} />}
         />
         <SummaryCard
-          eyebrow="Confirmadas"
+          eyebrow="Conferidas"
           value={formatCurrency(stats.confirmedAmount)}
-          detail={`${stats.confirmedCount} ${stats.confirmedCount === 1 ? "pagamento confirmado" : "pagamentos confirmados"}`}
+          detail={`${stats.confirmedCount} ${stats.confirmedCount === 1 ? "venda conferida" : "vendas conferidas"}`}
           tone="cream"
           icon={<CheckCircle2 size={21} />}
         />
         <SummaryCard
-          eyebrow="A confirmar"
+          eyebrow="Por conferir"
           value={formatCurrency(stats.pendingAmount)}
-          detail={`${stats.pendingCount} ${stats.pendingCount === 1 ? "venda pendente" : "vendas pendentes"}`}
+          detail={`${stats.pendingCount} ${stats.pendingCount === 1 ? "venda por conferir" : "vendas por conferir"}`}
           tone="coral"
           icon={<Clock3 size={21} />}
         />
@@ -356,6 +380,9 @@ export default function Home() {
             <label className="field-label" htmlFor="customerName">Nome do cliente</label>
             <div className="input-wrap"><ReceiptText size={17} /><input id="customerName" placeholder="Ex.: Márcio" value={form.customerName} onChange={event => setForm(current => ({ ...current, customerName: event.target.value }))} /></div>
 
+            <label className="field-label" htmlFor="notes">Observação (opcional)</label>
+            <div className="textarea-wrap"><FileText size={17} /><textarea id="notes" placeholder="Ex.: pedido entregue, número do pedido..." value={form.notes} onChange={event => setForm(current => ({ ...current, notes: event.target.value }))} rows={2} /></div>
+
             <span className="field-label">Como foi pago?</span>
             <div className="payment-options">
               {(Object.keys(paymentLabels) as PaymentMethod[]).map(method => {
@@ -372,10 +399,10 @@ export default function Home() {
             </div>
 
             <div className="status-field">
-              <span className="field-label">Estado do pagamento</span>
-              <div className="status-toggle" role="group" aria-label="Estado do pagamento">
-                <button type="button" className={form.status === "pending" ? "active pending" : ""} onClick={() => setForm(current => ({ ...current, status: "pending" }))}><span className="status-dot pending-dot" /> Pendente</button>
-                <button type="button" className={form.status === "confirmed" ? "active confirmed" : ""} onClick={() => setForm(current => ({ ...current, status: "confirmed" }))}><CheckCircle2 size={14} /> Confirmado</button>
+              <span className="field-label">Conferência da venda</span>
+              <div className="status-toggle" role="group" aria-label="Conferência da venda">
+                <button type="button" className={form.status === "pending" ? "active pending" : ""} onClick={() => setForm(current => ({ ...current, status: "pending" }))}><span className="status-dot pending-dot" /> Por conferir</button>
+                <button type="button" className={form.status === "confirmed" ? "active confirmed" : ""} onClick={() => setForm(current => ({ ...current, status: "confirmed" }))}><CheckCircle2 size={14} /> Conferida</button>
               </div>
             </div>
 
@@ -396,7 +423,7 @@ export default function Home() {
 
           <div className="filters-bar">
             <div className="search-wrap"><Search size={17} /><input aria-label="Pesquisar por cliente" placeholder="Pesquisar cliente..." value={search} onChange={event => setSearch(event.target.value)} /></div>
-            <label className="select-wrap"><span className="sr-only">Filtrar estado</span><select value={statusFilter} onChange={event => setStatusFilter(event.target.value as "all" | SaleStatus)}><option value="all">Todos os estados</option><option value="confirmed">Confirmadas</option><option value="pending">Pendentes</option></select><ChevronDown size={15} /></label>
+            <label className="select-wrap"><span className="sr-only">Filtrar conferência</span><select value={statusFilter} onChange={event => setStatusFilter(event.target.value as "all" | SaleStatus)}><option value="all">Todas as vendas</option><option value="confirmed">Conferidas</option><option value="pending">Por conferir</option></select><ChevronDown size={15} /></label>
             <label className="select-wrap"><span className="sr-only">Filtrar método</span><select value={methodFilter} onChange={event => setMethodFilter(event.target.value as "all" | PaymentMethod)}><option value="all">Todos os métodos</option>{(Object.keys(paymentLabels) as PaymentMethod[]).map(method => <option key={method} value={method}>{paymentLabels[method]}</option>)}</select><ChevronDown size={15} /></label>
             {hasFilters && <button type="button" className="clear-filters" onClick={clearFilters}>Limpar <X size={13} /></button>}
           </div>
@@ -422,9 +449,9 @@ export default function Home() {
                 const isConfirmed = sale.status === "confirmed";
                 return (
                   <article className={`sale-row ${isConfirmed ? "is-confirmed" : ""}`} key={sale.id}>
-                    <div className="sale-person"><div className={`sale-avatar ${isConfirmed ? "confirmed-avatar" : ""}`}>{sale.customerName.slice(0, 1).toUpperCase()}</div><div><strong>{sale.customerName}</strong><span>{formatDate(sale.saleDate)}</span></div></div>
+                    <div className="sale-person"><div className={`sale-avatar ${isConfirmed ? "confirmed-avatar" : ""}`}>{sale.customerName.slice(0, 1).toUpperCase()}</div><div><strong>{sale.customerName}</strong><span>{formatDate(sale.saleDate)}</span>{sale.notes && <span className="sale-note" title={sale.notes}><FileText size={11} /> {sale.notes}</span>}</div></div>
                     <div className="sale-method"><span className="method-icon" style={{ color: paymentColors[sale.paymentMethod], backgroundColor: `${paymentColors[sale.paymentMethod]}14` }}><MethodIcon size={15} /></span><span>{paymentLabels[sale.paymentMethod]}</span></div>
-                    <div><button type="button" className={`status-pill ${isConfirmed ? "status-confirmed" : "status-pending"}`} onClick={() => setStatus.mutate({ id: sale.id, status: isConfirmed ? "pending" : "confirmed" })}>{isConfirmed ? <CheckCircle2 size={14} /> : <span className="status-dot" />}{isConfirmed ? "Confirmado" : "Pendente"}</button></div>
+                    <div><button type="button" className={`status-pill ${isConfirmed ? "status-confirmed" : "status-pending"}`} onClick={() => setStatus.mutate({ id: sale.id, status: isConfirmed ? "pending" : "confirmed" })}>{isConfirmed ? <CheckCircle2 size={14} /> : <span className="status-dot" />}{isConfirmed ? "Conferida" : "Por conferir"}</button></div>
                     <strong className="sale-amount">{formatCurrency(sale.amountCents)}</strong>
                     <div className="row-actions"><button type="button" aria-label={`Editar venda de ${sale.customerName}`} onClick={() => startEdit(sale)}><FilePenLine size={16} /></button><button type="button" aria-label={`Eliminar venda de ${sale.customerName}`} onClick={() => window.confirm(`Eliminar a venda de ${sale.customerName}?`) && removeSale.mutate({ id: sale.id })}><Trash2 size={16} /></button></div>
                   </article>
@@ -438,6 +465,19 @@ export default function Home() {
       </section>
 
       <footer className="page-width app-footer"><span>Vendas do mês</span><span>Um registo claro para cada venda.</span></footer>
+
+      {showClosing && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={event => event.target === event.currentTarget && setShowClosing(false)}>
+          <section className="closing-modal" role="dialog" aria-modal="true" aria-labelledby="closing-title">
+            <div className="closing-modal-header"><div><span className="section-index">FECHAMENTO DO MÊS</span><h2 id="closing-title">Resumo de {monthLabel}</h2><p>Todos os pedidos lançados, organizados por dia e forma de pagamento.</p></div><button className="icon-button" type="button" onClick={() => setShowClosing(false)} aria-label="Fechar fechamento"><X size={18} /></button></div>
+            <div className="closing-total"><span>Total do mês</span><strong>{formatCurrency(stats.total)}</strong><small>{stats.count} {stats.count === 1 ? "venda lançada" : "vendas lançadas"}</small></div>
+            <div className="closing-method-grid">{stats.byMethod.map(item => <div className="closing-method" key={item.method}><span><i style={{ backgroundColor: paymentColors[item.method] }} />{paymentLabels[item.method]}</span><strong>{formatCurrency(item.amount)}</strong></div>)}</div>
+            <div className="closing-days-heading"><span>Dia</span><span>Formas de pagamento</span><span>Total do dia</span></div>
+            <div className="closing-days">{closingByDay.length === 0 ? <div className="closing-empty">Ainda não há vendas neste mês.</div> : closingByDay.map(day => <div className="closing-day" key={day.date}><div className="closing-day-date"><strong>{new Intl.DateTimeFormat("pt-BR", { day: "2-digit" }).format(new Date(`${day.date}T12:00:00`))}</strong><span>{new Intl.DateTimeFormat("pt-BR", { weekday: "short" }).format(new Date(`${day.date}T12:00:00`))} · {day.count} {day.count === 1 ? "venda" : "vendas"}</span></div><div className="closing-day-methods">{(Object.keys(paymentLabels) as PaymentMethod[]).filter(method => day.byMethod[method] > 0).map(method => <span key={method}><i style={{ backgroundColor: paymentColors[method] }} />{paymentLabels[method]} {formatCurrency(day.byMethod[method])}</span>)}</div><strong className="closing-day-total">{formatCurrency(day.total)}</strong></div>)}</div>
+            <div className="closing-modal-footer"><span><span className="footer-dot" /> Fechamento calculado com todas as vendas</span><button className="primary-button" type="button" onClick={() => setShowClosing(false)}>Fechar resumo</button></div>
+          </section>
+        </div>
+      )}
     </main>
   );
 }

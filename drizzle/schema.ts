@@ -30,6 +30,7 @@ export const sales = mysqlTable("sales", {
   saleDate: date("saleDate", { mode: "string" }).notNull(),
   amountCents: int("amountCents").notNull(),
   customerName: varchar("customerName", { length: 160 }).notNull(),
+  notes: text("notes"),
   paymentMethod: mysqlEnum("paymentMethod", ["pix", "debit", "credit", "cash"]).notNull(),
   status: mysqlEnum("status", ["pending", "confirmed"]).default("pending").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),

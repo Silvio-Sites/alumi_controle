@@ -12,6 +12,7 @@ const saleFields = z.object({
   saleDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"),
   amountCents: z.number().int().positive("O valor deve ser maior que zero"),
   customerName: z.string().trim().min(1, "Informe o nome do cliente").max(160),
+  notes: z.string().trim().max(500).optional(),
   paymentMethod,
   status: saleStatus,
 });

@@ -15,6 +15,13 @@
       "when": 1796063371262,
       "tag": "0001_thankful_quasimodo",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1796063985194,
+      "tag": "0002_zippy_lenny_balinger",
+      "breakpoints": true
     }
   ]
 }
