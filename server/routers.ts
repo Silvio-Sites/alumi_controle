@@ -2,7 +2,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
-import { createSale, deleteSale, listSales, updateSale } from "./db";
+import { closeMonth, createSale, deleteSale, listMonthClosures, listSales, updateSale } from "./db";
 import { z } from "zod";
 
 const paymentMethod = z.enum(["pix", "debit", "credit", "cash"]);
@@ -44,6 +44,10 @@ export const appRouter = router({
       updateSale(input.id, { status: input.status })
     ),
     remove: publicProcedure.input(z.object({ id: z.number().int().positive() })).mutation(({ input }) => deleteSale(input.id)),
+  }),
+  closures: router({
+    list: publicProcedure.query(() => listMonthClosures()),
+    close: publicProcedure.input(z.object({ month: z.string().regex(/^\d{4}-\d{2}$/) })).mutation(({ input }) => closeMonth(input.month)),
   }),
 });
 

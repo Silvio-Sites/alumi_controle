@@ -1,7 +1,7 @@
 import { desc, eq, like } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
-import { InsertSale, InsertUser, Sale, sales, users } from "../drizzle/schema";
+import { InsertSale, InsertUser, MonthClosure, Sale, monthClosures, sales, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 // The managed database closes a connection after about 340 seconds without
@@ -146,12 +146,32 @@ export async function listSales(month?: string): Promise<Sale[]> {
   return result;
 }
 
+export async function getMonthClosure(month: string): Promise<MonthClosure | undefined> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  const result = await db.select().from(monthClosures).where(eq(monthClosures.month, month)).limit(1);
+  return result[0];
+}
+
+export async function listMonthClosures(): Promise<MonthClosure[]> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  return db.select().from(monthClosures).orderBy(desc(monthClosures.month));
+}
+
+async function ensureMonthIsOpen(month: string) {
+  if (await getMonthClosure(month)) {
+    throw new Error("Este mês já foi fechado. Escolha o mês atual para continuar a lançar vendas.");
+  }
+}
+
 export async function createSale(input: InsertSale): Promise<Sale> {
   const db = await getDb();
   if (!db) {
     throw new Error("Database is not available");
   }
 
+  await ensureMonthIsOpen(input.saleDate.slice(0, 7));
   const result = await db.insert(sales).values(input);
   const inserted = await db.select().from(sales).where(eq(sales.id, result[0].insertId)).limit(1);
   if (!inserted[0]) throw new Error("Sale was not created");
@@ -164,6 +184,10 @@ export async function updateSale(id: number, input: Partial<InsertSale>): Promis
     throw new Error("Database is not available");
   }
 
+  const existing = await db.select().from(sales).where(eq(sales.id, id)).limit(1);
+  if (!existing[0]) throw new Error("Sale was not found");
+  await ensureMonthIsOpen(existing[0].saleDate.slice(0, 7));
+  if (input.saleDate) await ensureMonthIsOpen(input.saleDate.slice(0, 7));
   await db.update(sales).set(input).where(eq(sales.id, id));
   const updated = await db.select().from(sales).where(eq(sales.id, id)).limit(1);
   if (!updated[0]) throw new Error("Sale was not found");
@@ -176,5 +200,21 @@ export async function deleteSale(id: number): Promise<void> {
     throw new Error("Database is not available");
   }
 
+  const existing = await db.select().from(sales).where(eq(sales.id, id)).limit(1);
+  if (!existing[0]) return;
+  await ensureMonthIsOpen(existing[0].saleDate.slice(0, 7));
   await db.delete(sales).where(eq(sales.id, id));
+}
+
+export async function closeMonth(month: string): Promise<MonthClosure> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  const existing = await getMonthClosure(month);
+  if (existing) return existing;
+  const monthSales = await listSales(month);
+  const totalCents = monthSales.reduce((sum, sale) => sum + sale.amountCents, 0);
+  await db.insert(monthClosures).values({ month, totalCents, saleCount: monthSales.length });
+  const created = await getMonthClosure(month);
+  if (!created) throw new Error("O fechamento não foi guardado");
+  return created;
 }

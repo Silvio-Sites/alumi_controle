@@ -14,6 +14,9 @@
 - [x] O resumo apresenta total vendido, quantidade de vendas e valores por método de pagamento.
 - [x] O utilizador consegue filtrar por mês, estado de pagamento, método de pagamento e pesquisar pelo nome do cliente.
 - [x] O botão “Fechamento do mês” soma todas as vendas e apresenta os valores por dia e por forma de pagamento.
+- [x] O fechamento pode ser impresso ou guardado como PDF através da impressão do navegador.
+- [x] Fechar o mês arquiva o período e direciona o utilizador para iniciar o mês seguinte.
+- [x] Meses fechados ficam protegidos contra novos lançamentos, edição e eliminação.
 
 ## Confirmar e corrigir pagamentos
 
@@ -24,6 +27,11 @@
 
 - [x] O utilizador consegue editar uma venda existente através do mesmo formulário.
 - [x] O utilizador consegue eliminar uma venda existente após confirmação.
+
+## Histórico e identidade
+
+- [x] Existe uma base persistente com o histórico dos meses fechados, seus totais e quantidade de vendas.
+- [x] O painel usa Alumicalhas como marca, com preto e laranja como cores principais e verde reservado para conferência.
 
 ## Entrega técnica
 

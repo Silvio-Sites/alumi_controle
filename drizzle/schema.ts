@@ -39,3 +39,14 @@ export const sales = mysqlTable("sales", {
 
 export type Sale = typeof sales.$inferSelect;
 export type InsertSale = typeof sales.$inferInsert;
+
+export const monthClosures = mysqlTable("monthClosures", {
+  id: int("id").autoincrement().primaryKey(),
+  month: varchar("month", { length: 7 }).notNull().unique(),
+  totalCents: int("totalCents").notNull(),
+  saleCount: int("saleCount").notNull(),
+  closedAt: timestamp("closedAt").defaultNow().notNull(),
+});
+
+export type MonthClosure = typeof monthClosures.$inferSelect;
+export type InsertMonthClosure = typeof monthClosures.$inferInsert;

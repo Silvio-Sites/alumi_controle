@@ -9,9 +9,12 @@ import {
   CircleDollarSign,
   Clock3,
   CreditCard,
+  Download,
   FilePenLine,
   FileText,
+  FolderArchive,
   Landmark,
+  LockKeyhole,
   Plus,
   ReceiptText,
   Search,
@@ -65,6 +68,12 @@ function localDate() {
 
 function localMonth() {
   return localDate().slice(0, 7);
+}
+
+function nextMonth(month: string) {
+  const date = new Date(`${month}-01T12:00:00`);
+  date.setMonth(date.getMonth() + 1);
+  return date.toISOString().slice(0, 7);
 }
 
 function formatCurrency(cents: number) {
@@ -151,9 +160,23 @@ export default function Home() {
   const [statusFilter, setStatusFilter] = useState<"all" | SaleStatus>("all");
   const [methodFilter, setMethodFilter] = useState<"all" | PaymentMethod>("all");
   const [showClosing, setShowClosing] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
 
   const salesQuery = trpc.sales.list.useQuery({ month: selectedMonth });
+  const closuresQuery = trpc.closures.list.useQuery();
   const utils = trpc.useUtils();
+  const closeMonth = trpc.closures.close.useMutation({
+    onSuccess: async () => {
+      await utils.closures.list.invalidate();
+      await utils.sales.list.invalidate();
+      setShowClosing(false);
+      const newMonth = nextMonth(selectedMonth);
+      setSelectedMonth(newMonth);
+      setForm({ ...emptyForm(), saleDate: `${newMonth}-01` });
+      toast.success("Mês fechado. O próximo mês já está pronto para receber vendas.");
+    },
+    onError: error => toast.error(error.message || "Não foi possível fechar o mês."),
+  });
   const createSale = trpc.sales.create.useMutation({
     onSuccess: async () => {
       await utils.sales.list.invalidate();
@@ -186,6 +209,8 @@ export default function Home() {
   });
 
   const sales = salesQuery.data ?? [];
+  const closures = closuresQuery.data ?? [];
+  const selectedClosure = closures.find(closure => closure.month === selectedMonth);
   const monthLabel = monthTitle(selectedMonth);
 
   const stats = useMemo(() => {
@@ -236,6 +261,10 @@ export default function Home() {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (selectedClosure) {
+      toast.error("Este mês já foi fechado. Escolha um mês aberto para lançar uma venda.");
+      return;
+    }
     const amountCents = parseAmountToCents(form.amount);
     if (!form.customerName.trim()) {
       toast.error("Informe o nome do cliente.");
@@ -285,19 +314,21 @@ export default function Home() {
 
   const isSaving = createSale.isPending || updateSale.isPending;
   const hasFilters = Boolean(search || statusFilter !== "all" || methodFilter !== "all");
+  const isMonthClosed = Boolean(selectedClosure);
 
   return (
     <main className="app-shell">
       <div className="paper-grain" aria-hidden="true" />
       <header className="topbar page-width">
         <div className="brand-lockup">
-          <div className="brand-mark">VM</div>
+          <div className="brand-mark">A</div>
           <div>
-            <p className="brand-name">Vendas do mês</p>
-            <p className="brand-caption">Caderno de caixa digital</p>
+            <p className="brand-name">Alumicalhas</p>
+            <p className="brand-caption">Controlo de vendas</p>
           </div>
         </div>
         <div className="topbar-actions">
+          <button className="history-button" type="button" onClick={() => setShowHistory(true)}><FolderArchive size={16} /> Histórico</button>
           <button className="closing-button" type="button" onClick={() => setShowClosing(true)}><CircleDollarSign size={16} /> Fechamento do mês</button>
           <div className="month-picker compact-picker">
             <CalendarDays size={16} strokeWidth={1.8} />
@@ -315,7 +346,7 @@ export default function Home() {
       <section className="hero page-width">
         <div className="hero-copy">
           <div className="kicker"><span className="kicker-dot" /> Visão geral · {monthLabel}</div>
-          <h1>O seu mês,<br /><em>em ordem.</em></h1>
+          <h1>As suas vendas,<br /><em>em ordem.</em></h1>
           <p>Registe cada venda, confira os lançamentos e saiba exatamente como fechou o seu caixa.</p>
         </div>
         <div className="hero-note">
@@ -369,8 +400,10 @@ export default function Home() {
             )}
           </div>
           <p className="section-intro">Preencha os detalhes abaixo. Leva menos de um minuto.</p>
+          {isMonthClosed && <div className="closed-banner"><LockKeyhole size={15} /><span><strong>Mês fechado</strong><small>Este período está arquivado e só pode ser consultado.</small></span></div>}
 
           <form onSubmit={submit} className="sale-form">
+            <fieldset disabled={isMonthClosed} className="form-fieldset">
             <label className="field-label" htmlFor="saleDate">Data da venda</label>
             <div className="input-wrap"><CalendarDays size={17} /><input id="saleDate" type="date" value={form.saleDate} onChange={event => setForm(current => ({ ...current, saleDate: event.target.value }))} /></div>
 
@@ -409,6 +442,7 @@ export default function Home() {
             <button className="primary-button" type="submit" disabled={isSaving}>
               <Plus size={18} /> {isSaving ? "A guardar..." : form.id ? "Guardar alterações" : "Registar venda"}
             </button>
+            </fieldset>
           </form>
         </aside>
 
@@ -469,12 +503,22 @@ export default function Home() {
       {showClosing && (
         <div className="modal-backdrop" role="presentation" onMouseDown={event => event.target === event.currentTarget && setShowClosing(false)}>
           <section className="closing-modal" role="dialog" aria-modal="true" aria-labelledby="closing-title">
-            <div className="closing-modal-header"><div><span className="section-index">FECHAMENTO DO MÊS</span><h2 id="closing-title">Resumo de {monthLabel}</h2><p>Todos os pedidos lançados, organizados por dia e forma de pagamento.</p></div><button className="icon-button" type="button" onClick={() => setShowClosing(false)} aria-label="Fechar fechamento"><X size={18} /></button></div>
+            <div className="closing-modal-header"><div><span className="section-index">FECHAMENTO DO MÊS</span><h2 id="closing-title">Resumo de {monthLabel}</h2><p>{selectedClosure ? "Este mês está fechado e guardado no histórico." : "Confira tudo antes de arquivar este mês e começar o próximo."}</p></div><button className="icon-button" type="button" onClick={() => setShowClosing(false)} aria-label="Fechar fechamento"><X size={18} /></button></div>
             <div className="closing-total"><span>Total do mês</span><strong>{formatCurrency(stats.total)}</strong><small>{stats.count} {stats.count === 1 ? "venda lançada" : "vendas lançadas"}</small></div>
             <div className="closing-method-grid">{stats.byMethod.map(item => <div className="closing-method" key={item.method}><span><i style={{ backgroundColor: paymentColors[item.method] }} />{paymentLabels[item.method]}</span><strong>{formatCurrency(item.amount)}</strong></div>)}</div>
             <div className="closing-days-heading"><span>Dia</span><span>Formas de pagamento</span><span>Total do dia</span></div>
             <div className="closing-days">{closingByDay.length === 0 ? <div className="closing-empty">Ainda não há vendas neste mês.</div> : closingByDay.map(day => <div className="closing-day" key={day.date}><div className="closing-day-date"><strong>{new Intl.DateTimeFormat("pt-BR", { day: "2-digit" }).format(new Date(`${day.date}T12:00:00`))}</strong><span>{new Intl.DateTimeFormat("pt-BR", { weekday: "short" }).format(new Date(`${day.date}T12:00:00`))} · {day.count} {day.count === 1 ? "venda" : "vendas"}</span></div><div className="closing-day-methods">{(Object.keys(paymentLabels) as PaymentMethod[]).filter(method => day.byMethod[method] > 0).map(method => <span key={method}><i style={{ backgroundColor: paymentColors[method] }} />{paymentLabels[method]} {formatCurrency(day.byMethod[method])}</span>)}</div><strong className="closing-day-total">{formatCurrency(day.total)}</strong></div>)}</div>
-            <div className="closing-modal-footer"><span><span className="footer-dot" /> Fechamento calculado com todas as vendas</span><button className="primary-button" type="button" onClick={() => setShowClosing(false)}>Fechar resumo</button></div>
+            <div className="closing-modal-footer"><span><span className="footer-dot" /> {selectedClosure ? `Arquivado em ${new Date(selectedClosure.closedAt).toLocaleDateString("pt-BR")}` : "Ainda aberto para lançamentos"}</span><div className="closing-actions"><button className="secondary-button" type="button" onClick={() => window.print()}><Download size={16} /> Baixar PDF / imprimir</button>{selectedClosure ? <button className="primary-button" type="button" onClick={() => { const newMonth = nextMonth(selectedMonth); setSelectedMonth(newMonth); setForm({ ...emptyForm(), saleDate: `${newMonth}-01` }); setShowClosing(false); }}><Plus size={16} /> Iniciar novo mês</button> : <button className="primary-button" type="button" disabled={closeMonth.isPending} onClick={() => window.confirm(`Fechar ${monthLabel} e iniciar o próximo mês? Depois do fechamento, este período ficará apenas para consulta.`) && closeMonth.mutate({ month: selectedMonth })}><LockKeyhole size={16} /> {closeMonth.isPending ? "A fechar..." : "Fechar mês e iniciar novo"}</button>}</div></div>
+          </section>
+        </div>
+      )}
+
+      {showHistory && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={event => event.target === event.currentTarget && setShowHistory(false)}>
+          <section className="closing-modal history-modal" role="dialog" aria-modal="true" aria-labelledby="history-title">
+            <div className="closing-modal-header"><div><span className="section-index">BASE DE MESES</span><h2 id="history-title">Histórico da Alumicalhas</h2><p>Os fechamentos ficam guardados aqui para consulta e impressão.</p></div><button className="icon-button" type="button" onClick={() => setShowHistory(false)} aria-label="Fechar histórico"><X size={18} /></button></div>
+            <div className="history-list">{closures.length === 0 ? <div className="closing-empty">Nenhum mês foi fechado ainda. O primeiro fechamento aparecerá aqui.</div> : closures.map(closure => <button type="button" className="history-item" key={closure.month} onClick={() => { setSelectedMonth(closure.month); setShowHistory(false); }}><span className="history-month"><FolderArchive size={17} /><strong>{monthTitle(closure.month)}</strong></span><span className="history-meta">{closure.saleCount} {closure.saleCount === 1 ? "venda" : "vendas"} · fechado em {new Date(closure.closedAt).toLocaleDateString("pt-BR")}</span><strong className="history-total">{formatCurrency(closure.totalCents)}</strong></button>)}</div>
+            <div className="closing-modal-footer"><span><span className="footer-dot" /> Base persistente de meses anteriores</span><button className="primary-button" type="button" onClick={() => setShowHistory(false)}>Fechar histórico</button></div>
           </section>
         </div>
       )}
