@@ -1,16 +1,24 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+const hasValidUrl = Boolean(supabaseUrl && /^https:\/\/[^\s/]+\.supabase\.co\/?$/.test(supabaseUrl));
 
-export const supabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+export const supabaseConfigured = Boolean(hasValidUrl && supabaseAnonKey);
 
-export const supabase: SupabaseClient | null = supabaseConfigured
-  ? createClient(supabaseUrl, supabaseAnonKey, {
+let client: SupabaseClient | null = null;
+if (supabaseConfigured) {
+  try {
+    client = createClient(supabaseUrl!, supabaseAnonKey!, {
       auth: {
         autoRefreshToken: true,
         detectSessionInUrl: true,
         persistSession: true,
       },
-    })
-  : null;
+    });
+  } catch (error) {
+    console.error("[Supabase] Configuração inválida:", error);
+  }
+}
+
+export const supabase = client;
