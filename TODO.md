@@ -1,5 +1,13 @@
 # TODO — Vendas do Mês
 
+## Autenticação e reinício da base
+
+- [x] O painel exige uma sessão Supabase para consultar ou alterar vendas e fechamentos.
+- [x] O utilizador consegue criar uma conta e entrar com email e palavra-passe através do Supabase Auth.
+- [x] O utilizador consegue terminar a sessão no cabeçalho do painel.
+- [x] As credenciais Supabase são injetadas pelo ambiente sem serem guardadas no código ou no repositório.
+- [x] Todas as vendas antigas de todos os meses e todos os fechamentos mensais foram apagados após confirmação explícita, mantendo o código e o esquema da aplicação.
+
 ## Registar e persistir vendas
 
 - [x] O utilizador consegue registar cada venda com data, valor, nome do cliente, estado de pagamento e método de pagamento.

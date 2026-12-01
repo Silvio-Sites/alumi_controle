@@ -1,7 +1,7 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { closeMonth, createSale, deleteSale, listMonthClosures, listSales, updateSale } from "./db";
 import { z } from "zod";
 
@@ -32,22 +32,22 @@ export const appRouter = router({
   }),
 
   sales: router({
-    list: publicProcedure.input(z.object({ month: z.string().regex(/^\d{4}-\d{2}$/).optional() }).optional()).query(({ input }) =>
+    list: protectedProcedure.input(z.object({ month: z.string().regex(/^\d{4}-\d{2}$/).optional() }).optional()).query(({ input }) =>
       listSales(input?.month)
     ),
-    create: publicProcedure.input(saleFields).mutation(({ input }) => createSale(input)),
-    update: publicProcedure.input(saleFields.extend({ id: z.number().int().positive() })).mutation(({ input }) => {
+    create: protectedProcedure.input(saleFields).mutation(({ input }) => createSale(input)),
+    update: protectedProcedure.input(saleFields.extend({ id: z.number().int().positive() })).mutation(({ input }) => {
       const { id, ...data } = input;
       return updateSale(id, data);
     }),
-    setStatus: publicProcedure.input(z.object({ id: z.number().int().positive(), status: saleStatus })).mutation(({ input }) =>
+    setStatus: protectedProcedure.input(z.object({ id: z.number().int().positive(), status: saleStatus })).mutation(({ input }) =>
       updateSale(input.id, { status: input.status })
     ),
-    remove: publicProcedure.input(z.object({ id: z.number().int().positive() })).mutation(({ input }) => deleteSale(input.id)),
+    remove: protectedProcedure.input(z.object({ id: z.number().int().positive() })).mutation(({ input }) => deleteSale(input.id)),
   }),
   closures: router({
-    list: publicProcedure.query(() => listMonthClosures()),
-    close: publicProcedure.input(z.object({ month: z.string().regex(/^\d{4}-\d{2}$/) })).mutation(({ input }) => closeMonth(input.month)),
+    list: protectedProcedure.query(() => listMonthClosures()),
+    close: protectedProcedure.input(z.object({ month: z.string().regex(/^\d{4}-\d{2}$/) })).mutation(({ input }) => closeMonth(input.month)),
   }),
 });
 

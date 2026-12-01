@@ -17,6 +17,7 @@ import {
   FolderArchive,
   Landmark,
   LockKeyhole,
+  LogOut,
   Plus,
   ReceiptText,
   Search,
@@ -27,6 +28,7 @@ import {
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { supabase } from "@/lib/supabase";
 
 type PaymentMethod = "pix" | "debit" | "credit" | "cash";
 type SaleStatus = "pending" | "confirmed";
@@ -335,6 +337,12 @@ export default function Home() {
   const hasFilters = Boolean(search || statusFilter !== "all" || methodFilter !== "all");
   const isMonthClosed = Boolean(selectedClosure);
 
+  const logout = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) toast.error("Não foi possível terminar a sessão.");
+  };
+
   return (
     <main className="app-shell">
       <div className="paper-grain" aria-hidden="true" />
@@ -363,6 +371,7 @@ export default function Home() {
             <button type="button" className="month-nav-button" onClick={() => setSelectedMonth(nextMonth(selectedMonth))} aria-label="Mês seguinte" title="Mês seguinte"><ChevronRight size={15} /></button>
           </div>
           <div className="avatar">S</div>
+          <button className="logout-button" type="button" onClick={logout} title="Terminar sessão"><LogOut size={15} /><span>Sair</span></button>
         </div>
       </header>
 

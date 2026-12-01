@@ -2,15 +2,21 @@
 
 ## Objetivo
 
-Criar um painel web em português para registar, consultar e acompanhar todas as vendas do mês. Cada venda terá data, valor, nome do cliente, método de pagamento e estado de pagamento, com armazenamento persistente na base de dados.
+Criar um painel web em português, protegido por autenticação Supabase, para registar, consultar e acompanhar todas as vendas do mês. Cada venda terá data, valor, nome do cliente, método de pagamento e estado de pagamento, com armazenamento persistente na base de dados.
 
 ## Abordagem de implementação
 
 - **Frontend:** React + TypeScript + Tailwind, com uma única página responsiva e foco em operação rápida.
-- **Backend:** tRPC/Express com procedimentos públicos para listar, criar, editar, confirmar/reabrir e eliminar vendas sem obrigar a configurar login para utilizar o painel.
-- **Dados:** tabela `sales` em Drizzle/MySQL, guardando o valor em cêntimos para evitar erros de arredondamento.
+- **Backend:** tRPC/Express valida o bearer token do Supabase em cada pedido e protege os procedimentos de vendas e fechamentos.
+- **Dados:** tabela `sales` em Drizzle/MySQL, guardando o valor em cêntimos para evitar erros de arredondamento. A base continua a ser a persistência das vendas; o Supabase fornece o acesso autenticado.
 - **Filtros e resumo:** o frontend carrega as vendas e calcula o resumo do mês selecionado, filtros e totais por método de pagamento.
 - **Rotas:** apenas `/`; manifesto de rotas servido em `public/manus-routes.json`.
+
+## Autenticação e reinício da base
+
+- O frontend usa Supabase Auth para criar conta, entrar e terminar sessão com email e palavra-passe.
+- O cliente envia o access token Supabase ao backend tRPC, que valida o utilizador antes de ler ou alterar vendas e fechamentos.
+- A limpeza inicial confirmada pelo proprietário removeu todas as linhas de `sales` e `monthClosures`, preservando o esquema, utilizadores e código. O mês inicial volta a ser o mês atual do dispositivo.
 
 ## Estrutura do projeto
 
