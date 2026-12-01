@@ -28,7 +28,6 @@ import {
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
-import { supabase } from "@/lib/supabase";
 
 type PaymentMethod = "pix" | "debit" | "credit" | "cash";
 type SaleStatus = "pending" | "confirmed";
@@ -338,9 +337,9 @@ export default function Home() {
   const isMonthClosed = Boolean(selectedClosure);
 
   const logout = async () => {
-    if (!supabase) return;
-    const { error } = await supabase.auth.signOut();
-    if (error) toast.error("Não foi possível terminar a sessão.");
+    const response = await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+    if (!response.ok) toast.error("Não foi possível terminar a sessão.");
+    else window.location.reload();
   };
 
   return (

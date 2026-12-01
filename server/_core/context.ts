@@ -1,6 +1,6 @@
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
 import type { User } from "../../drizzle/schema";
-import { authenticateSupabaseRequest } from "./supabase";
+import { isAppAuthenticated } from "./appAuth";
 
 export type TrpcContext = {
   req: CreateExpressContextOptions["req"];
@@ -13,11 +13,18 @@ export async function createContext(
 ): Promise<TrpcContext> {
   let user: User | null = null;
 
-  try {
-    user = await authenticateSupabaseRequest(opts.req);
-  } catch (error) {
-    // Authentication is optional for public procedures.
-    user = null;
+  if (isAppAuthenticated(opts.req)) {
+    user = {
+      id: 0,
+      openId: "local-panel-owner",
+      name: "Responsável pelo painel",
+      email: null,
+      loginMethod: "password",
+      role: "admin",
+      createdAt: new Date(0),
+      updatedAt: new Date(),
+      lastSignedIn: new Date(),
+    };
   }
 
   return {

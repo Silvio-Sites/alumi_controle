@@ -3,7 +3,6 @@ import { httpBatchLink } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
-import { supabase } from "./lib/supabase";
 import { trpc } from "@/lib/trpc";
 import "./index.css";
 
@@ -22,13 +21,6 @@ const trpcClient = trpc.createClient({
     httpBatchLink({
       url: "/api/trpc",
       transformer: superjson,
-      async headers() {
-        if (!supabase) return {};
-        const { data: { session } } = await supabase.auth.getSession();
-        return session?.access_token
-          ? { Authorization: `Bearer ${session.access_token}` }
-          : {};
-      },
       fetch(input, init) {
         return globalThis.fetch(input, {
           ...(init ?? {}),
